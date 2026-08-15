@@ -94,10 +94,8 @@ struct LoginView: View {
     private func login() async {
         isLoading = true
         errorMessage = nil
-        let trimmed = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            guard let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(),
-                  scheme == "http" || scheme == "https", url.host() != nil else {
+            guard let url = APIConfig.normalizeAddress(serverURL) else {
                 throw APIError.invalidURL
             }
             try await APIClient.shared.login(serverURL: url, username: username, password: password)

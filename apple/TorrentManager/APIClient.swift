@@ -80,15 +80,29 @@ nonisolated enum APIConfig {
     private static let tokenKey = "authToken"
     private static let urlKey = "serverURL"
 
+    /// Parses a user-entered server address leniently: trims whitespace,
+    /// assumes `http://` when no scheme was given, and requires a host.
+    /// Returns the URL with any trailing slashes removed, or nil if unusable.
+    static func normalizeAddress(_ raw: String) -> URL? {
+        var candidate = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !candidate.lowercased().hasPrefix("http://")
+            && !candidate.lowercased().hasPrefix("https://") {
+            candidate = "http://" + candidate
+        }
+        guard var components = URLComponents(string: candidate),
+              components.host != nil else { return nil }
+        components.scheme = components.scheme?.lowercased()
+        while components.path.count > 1 && components.path.hasSuffix("/") {
+            components.path.removeLast()
+        }
+        return components.url
+    }
+
     static var serverURL: URL? {
         get { KeychainStore.read(key: urlKey).flatMap { URL(string: $0) } }
         set {
             if let newValue {
-                var normalized = newValue.absoluteString
-                while normalized.count > 1 && normalized.hasSuffix("/") {
-                    normalized.removeLast()
-                }
-                KeychainStore.write(key: urlKey, value: normalized)
+                KeychainStore.write(key: urlKey, value: newValue.absoluteString)
             } else {
                 KeychainStore.delete(key: urlKey)
             }
@@ -146,7 +160,8 @@ actor APIClient {
         guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
             throw APIError.invalidURL
         }
-        let basePath = components.path
+        var basePath = components.path
+        while basePath.count > 1 && basePath.hasSuffix("/") { basePath.removeLast() }
         components.path = basePath + path
         if !query.isEmpty { components.queryItems = query }
         guard let url = components.url else { throw APIError.invalidURL }
