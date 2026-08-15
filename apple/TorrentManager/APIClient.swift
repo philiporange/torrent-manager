@@ -78,36 +78,9 @@ private nonisolated enum KeychainStore {
 
 nonisolated enum APIConfig {
     private static let tokenKey = "authToken"
-    private static let urlKey = "serverURL"
 
-    /// Parses a user-entered server address leniently: trims whitespace,
-    /// assumes `http://` when no scheme was given, and requires a host.
-    /// Returns the URL with any trailing slashes removed, or nil if unusable.
-    static func normalizeAddress(_ raw: String) -> URL? {
-        var candidate = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !candidate.lowercased().hasPrefix("http://")
-            && !candidate.lowercased().hasPrefix("https://") {
-            candidate = "http://" + candidate
-        }
-        guard var components = URLComponents(string: candidate),
-              components.host != nil else { return nil }
-        components.scheme = components.scheme?.lowercased()
-        while components.path.count > 1 && components.path.hasSuffix("/") {
-            components.path.removeLast()
-        }
-        return components.url
-    }
-
-    static var serverURL: URL? {
-        get { KeychainStore.read(key: urlKey).flatMap { URL(string: $0) } }
-        set {
-            if let newValue {
-                KeychainStore.write(key: urlKey, value: newValue.absoluteString)
-            } else {
-                KeychainStore.delete(key: urlKey)
-            }
-        }
-    }
+    /// Torrent Manager server. The app targets the LAN host directly.
+    static let baseURL = URL(string: "http://10.0.0.10:8144")!
 
     static var authToken: String? {
         get { KeychainStore.read(key: tokenKey) }
@@ -117,7 +90,7 @@ nonisolated enum APIConfig {
         }
     }
 
-    static var isAuthenticated: Bool { authToken != nil && serverURL != nil }
+    static var isAuthenticated: Bool { authToken != nil }
 
     static func logout() { authToken = nil }
 }
@@ -155,9 +128,8 @@ actor APIClient {
 
     // MARK: Requests
 
-    private func url(_ path: String, base: URL?, query: [URLQueryItem]) throws -> URL {
-        guard let base = base ?? APIConfig.serverURL else { throw APIError.invalidURL }
-        guard var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+    private func url(_ path: String, query: [URLQueryItem]) throws -> URL {
+        guard var components = URLComponents(url: APIConfig.baseURL, resolvingAgainstBaseURL: false) else {
             throw APIError.invalidURL
         }
         var basePath = components.path
@@ -168,10 +140,10 @@ actor APIClient {
         return url
     }
 
-    private func fetch(_ path: String, method: String, base: URL? = nil,
+    private func fetch(_ path: String, method: String,
                        query: [URLQueryItem] = [], bodyData: Data? = nil,
                        contentType: String? = "application/json") async throws -> Data {
-        let target = try url(path, base: base, query: query)
+        let target = try url(path, query: query)
         var request = URLRequest(url: target)
         request.httpMethod = method
         if let bodyData { request.httpBody = bodyData }
@@ -226,19 +198,17 @@ actor APIClient {
 
     // MARK: Auth
 
-    func login(serverURL: URL, username: String, password: String) async throws {
+    func login(username: String, password: String) async throws {
         struct LoginBody: Encodable {
             let username: String
             let password: String
             let remember_me: Bool = false
         }
-        _ = try await fetch("/auth/login", method: "POST", base: serverURL,
+        _ = try await fetch("/auth/login", method: "POST",
                             bodyData: try JSONEncoder().encode(LoginBody(username: username, password: password)))
 
         let created: ApiKeyCreated = try await send("/auth/api-keys", method: "POST",
-                                                    base: serverURL,
                                                     body: CreateApiKeyBody(name: "iOS/macOS App"))
-        APIConfig.serverURL = serverURL
         APIConfig.authToken = created.api_key
     }
 

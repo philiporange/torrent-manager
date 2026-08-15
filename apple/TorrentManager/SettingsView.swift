@@ -40,9 +40,8 @@ struct SettingsView: View {
     private var accountSection: some View {
         Section("Account") {
             LabeledRow(label: "Username", value: user?.username ?? "…")
-            if let url = APIConfig.serverURL,
-               let components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
-                LabeledRow(label: "Server", value: components.host ?? url.absoluteString)
+            if let components = URLComponents(url: APIConfig.baseURL, resolvingAgainstBaseURL: false) {
+                LabeledRow(label: "Server", value: components.host ?? "")
                 if let port = components.port {
                     LabeledRow(label: "Port", value: String(port))
                 }

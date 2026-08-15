@@ -9,7 +9,6 @@
 import SwiftUI
 
 struct LoginView: View {
-    @State private var serverURL = APIConfig.serverURL?.absoluteString ?? ""
     @State private var username = ""
     @State private var password = ""
     @State private var isLoading = false
@@ -29,17 +28,6 @@ struct LoginView: View {
                 .fontWeight(.bold)
 
             VStack(spacing: 16) {
-                TextField("Server URL", text: $serverURL)
-                    .textContentType(.URL)
-                    #if os(iOS)
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    #endif
-                    .autocorrectionDisabled()
-                    .padding()
-                    .background(.ultraThinMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-
                 TextField("Username", text: $username)
                     .textContentType(.username)
                     #if os(iOS)
@@ -63,6 +51,7 @@ struct LoginView: View {
                     .font(.callout)
                     .foregroundStyle(.red)
                     .padding(.horizontal, 32)
+                    .multilineTextAlignment(.center)
             }
 
             Button {
@@ -84,7 +73,7 @@ struct LoginView: View {
             .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .padding(.horizontal, 32)
-            .disabled(isLoading || serverURL.isEmpty || username.isEmpty || password.isEmpty)
+            .disabled(isLoading || username.isEmpty || password.isEmpty)
 
             Spacer()
             Spacer()
@@ -95,16 +84,11 @@ struct LoginView: View {
         isLoading = true
         errorMessage = nil
         do {
-            guard let url = APIConfig.normalizeAddress(serverURL) else {
-                throw APIError.invalidURL
-            }
-            try await APIClient.shared.login(serverURL: url, username: username, password: password)
+            try await APIClient.shared.login(username: username, password: password)
             AuthManager.shared.handleLogin()
         } catch let error as APIError {
             if case .httpError(let code, _) = error, code == 401 {
                 errorMessage = "Invalid username or password"
-            } else if case .invalidURL = error {
-                errorMessage = "Enter a valid URL like http://host:8144"
             } else {
                 errorMessage = error.localizedDescription
             }

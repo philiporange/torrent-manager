@@ -18,8 +18,8 @@ struct PlayerView: View {
     @State private var player: AVPlayer?
 
     private var playbackURL: URL? {
-        guard let relative = file.download_url, let base = APIConfig.serverURL else { return nil }
-        return URL(string: relative, relativeTo: base)?.absoluteURL
+        guard let relative = file.download_url else { return nil }
+        return URL(string: relative, relativeTo: APIConfig.baseURL)?.absoluteURL
     }
 
     var body: some View {
