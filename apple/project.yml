@@ -1,0 +1,40 @@
+name: TorrentManager
+options:
+  bundleIdPrefix: com.philiporange
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: false
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: false
+targets:
+  TorrentManager:
+    type: application
+    platform: [iOS, macOS]
+    sources:
+      - path: TorrentManager
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.philiporange.TorrentManager
+        PRODUCT_NAME: TorrentManager
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: TorrentManager/TorrentManager.entitlements
+        SUPPORTS_MACCATALYST: false
+    info:
+      path: TorrentManager/Info.plist
+      properties:
+        CFBundleDisplayName: Torrent Manager
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        LSApplicationCategoryType: public.app-category.utilities

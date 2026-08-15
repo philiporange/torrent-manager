@@ -330,3 +330,8 @@ dmypy.json
 .pyre/
 cat.md
 .catignore
+
+# Xcode
+apple/TorrentManager.xcodeproj/xcuserdata/
+apple/TorrentManager.xcodeproj/project.xcworkspace/xcuserdata/
+.DS_Store
