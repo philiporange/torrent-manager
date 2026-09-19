@@ -5,6 +5,9 @@
  Rows show name, status, server, a progress bar and live rates; swipe actions
  start/stop or remove, and tapping opens the detail sheet. Data comes from the
  shared TorrentsManager, which polls adaptively while this screen is visible.
+
+ Search runs over the already-loaded list — the poller holds every torrent from
+ every server, so there is nothing to ask the server for.
  */
 
 import SwiftUI
@@ -15,6 +18,7 @@ struct TorrentsView: View {
     @State private var showAdd = false
     @State private var serverFilter: String?
     @State private var statusFilter: StatusFilter = .all
+    @State private var searchText = ""
     @State private var toast: Toast?
 
     enum StatusFilter: String, CaseIterable, Identifiable {
@@ -27,11 +31,17 @@ struct TorrentsView: View {
     }
 
     private var filteredTorrents: [Torrent] {
-        manager.torrents.filter { torrent in
+        let terms = searchTerms
+        return manager.torrents.filter { torrent in
             let matchesServer = serverFilter == nil || torrent.server_id == serverFilter
             let matchesStatus = statusFilter == .all || torrent.displayStatus == statusFilter.rawValue.lowercased()
-            return matchesServer && matchesStatus
+            return matchesServer && matchesStatus && torrent.matches(searchTerms: terms)
         }
+    }
+
+    /// Normalized query terms; matching itself lives on `Torrent`.
+    private var searchTerms: [String] {
+        Torrent.searchTerms(from: searchText)
     }
 
     var body: some View {
@@ -59,6 +69,8 @@ struct TorrentsView: View {
                     filterMenu
                 }
             }
+            .searchable(text: $searchText, prompt: "Search torrents")
+            .minimizedSearch()
             .refreshable { await manager.refresh() }
             .task { manager.startPolling() }
             .onDisappear { manager.stopPolling() }
@@ -123,7 +135,11 @@ struct TorrentsView: View {
                     }
                 }
             } header: {
-                Text("\(filteredTorrents.count) torrents")
+                // Say "N of M" while narrowed, so a filter or search left on by
+                // accident is visible rather than looking like a short library.
+                let shown = filteredTorrents.count
+                let total = manager.torrents.count
+                Text(shown == total ? "\(total) torrents" : "\(shown) of \(total) torrents")
             }
         }
         .listStyle(.plain)
@@ -168,11 +184,34 @@ struct TorrentsView: View {
         }
     }
 
+    /// Three ways to end up with nothing on screen — a failed fetch, a search
+    /// that missed, or a genuinely empty client — and each needs saying plainly.
+    @ViewBuilder
     private var emptyTorrents: some View {
-        ContentUnavailableView {
-            Label("No Torrents", systemImage: "arrow.down.circle")
-        } description: {
-            Text(statusFilter == .all ? "Add a torrent to get started." : "Nothing matches the current filters.")
+        if let error = manager.errorMessage {
+            ContentUnavailableView {
+                Label("Can't Load Torrents", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(error)
+            } actions: {
+                Button("Retry") { Task { await manager.refresh() } }
+            }
+        } else if !searchTerms.isEmpty {
+            ContentUnavailableView {
+                Label("No Results", systemImage: "magnifyingglass")
+            } description: {
+                Text("No torrents match “\(searchText)”.")
+            } actions: {
+                Button("Clear Search") { searchText = "" }
+            }
+        } else {
+            ContentUnavailableView {
+                Label("No Torrents", systemImage: "arrow.down.circle")
+            } description: {
+                Text(statusFilter == .all && serverFilter == nil
+                     ? "Add a torrent to get started."
+                     : "Nothing matches the current filters.")
+            }
         }
     }
 

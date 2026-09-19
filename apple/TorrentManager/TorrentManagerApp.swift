@@ -18,6 +18,9 @@ extension ShapeStyle where Self == Color {
 
 @main
 struct TorrentManagerApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
     @ObservedObject private var auth = AuthManager.shared
     @State private var isReady = false
 
@@ -45,6 +48,71 @@ struct TorrentManagerApp: App {
                 if auth.isAuthenticated { isReady = true }
             }
         }
+    }
+}
+
+// MARK: - App delegate
+
+#if os(iOS)
+/**
+ Two jobs the SwiftUI lifecycle can't do on its own.
+
+ Background downloads: when one finishes while the app is suspended the system
+ relaunches the app and hands over a completion handler that has to be called
+ once the session's events are delivered.
+
+ Orientation: the app supports landscape for video, but individual screens can
+ narrow that — UIKit asks the delegate for the current mask, so the lock lives
+ here and `OrientationLock` drives it.
+ */
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    static var orientationLock: UIInterfaceOrientationMask = .all
+
+    func application(_ application: UIApplication,
+                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        AppDelegate.orientationLock
+    }
+
+    func application(_ application: UIApplication,
+                     handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        Task { @MainActor in
+            FileDownloadManager.shared.registerBackgroundCompletion(completionHandler,
+                                                                    for: identifier)
+        }
+    }
+}
+#endif
+
+// MARK: - Orientation
+
+/**
+ Pins a screen to a set of orientations for as long as it is on screen.
+
+ Changing the delegate's mask only affects the *next* rotation, so the current
+ geometry is requested explicitly too — otherwise opening the player while
+ holding the phone in landscape would leave it landscape until the user turned
+ the device. A no-op on the Mac.
+ */
+enum OrientationLock {
+    enum Mode {
+        /// Upright only — for screens whose layout assumes a tall window.
+        case portrait
+        /// Whatever the app itself supports.
+        case free
+    }
+
+    @MainActor
+    static func set(_ mode: Mode) {
+        #if os(iOS)
+        let mask: UIInterfaceOrientationMask = mode == .portrait ? .portrait : .allButUpsideDown
+        AppDelegate.orientationLock = mask
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }) else { return }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        #endif
     }
 }
 

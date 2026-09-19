@@ -332,7 +332,7 @@ class TransmissionClient(BaseTorrentClient):
                 "directory": torrent.download_dir,
                 "size": torrent.total_size,
                 "is_multi_file": torrent.file_count > 1,
-                "bytes_done": torrent.progress * torrent.total_size / 100,
+                "bytes_done": int(torrent.progress * torrent.total_size / 100),
                 "state": torrent.status,
                 "is_active": torrent.status in ['downloading', 'seeding'],
                 "complete": torrent.progress == 100,

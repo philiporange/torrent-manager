@@ -496,6 +496,18 @@ class RTorrentClient(BaseTorrentClient):
             item["complete"] = item["complete"] == 1
             item["is_private"] = item["is_private"] == 1
 
+            # rTorrent reports d.state as 0/1 (stopped/started). Callers expect
+            # the same descriptive strings Transmission reports, so map the flags
+            # onto that vocabulary instead of leaking the raw integer.
+            if item["state"] != 1:
+                item["state"] = "stopped"
+            elif not item["is_active"]:
+                item["state"] = "paused"
+            elif item["complete"]:
+                item["state"] = "seeding"
+            else:
+                item["state"] = "downloading"
+
             item_hash = item["info_hash"]
             name = item["name"]
             item['is_magnet'] = name == f"{item_hash}.meta"

@@ -76,6 +76,9 @@ struct AddTorrentView: View {
             }
             .navigationTitle("Add Torrent")
             .inlineTitle()
+            // The picker has no tag for nil, so seed it with the server the
+            // sheet would post to anyway — otherwise it renders blank.
+            .onAppear { if serverId == nil { serverId = selectedServerId } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

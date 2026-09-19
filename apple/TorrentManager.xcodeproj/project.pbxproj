@@ -41,6 +41,28 @@
 		E4F491FA3E16B6247B4C89D1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 242D322E9036CA1EC96BDA77 /* Assets.xcassets */; };
 		E914A03895798F4C7142FE0F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50685641EB40536BA3987AE4 /* SettingsView.swift */; };
 		EA773F62E80706E60E1134DC /* ServerFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C9965E86837D5802AA80B3 /* ServerFormView.swift */; };
+		A070972C9FB75C8E841971A1 /* MediaKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077C4D838C1E49CB1C045449 /* MediaKind.swift */; };
+		277FC71F06933347D85C750D /* MediaKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077C4D838C1E49CB1C045449 /* MediaKind.swift */; };
+		6A012DC02A06A6C704AC3D9A /* PlaybackController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD979C7D195CEDB1E23A407 /* PlaybackController.swift */; };
+		16E688006D9ABE20D36CFE55 /* PlaybackController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD979C7D195CEDB1E23A407 /* PlaybackController.swift */; };
+		D45FDD49F280662020E2724A /* EPUB.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBDC851F064FA6575DBE00F5 /* EPUB.swift */; };
+		CE9C30359A0C6599D8E3F12E /* EPUB.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBDC851F064FA6575DBE00F5 /* EPUB.swift */; };
+		B3985402D9C5E38FFBF16723 /* EPUBReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D917F7D5012848A82EC205C6 /* EPUBReaderView.swift */; };
+		DF11999EC51FCBF2026C030E /* EPUBReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D917F7D5012848A82EC205C6 /* EPUBReaderView.swift */; };
+		66882F5ABDF860CEC94D9B11 /* DocumentViewers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 553174BCC79E9E20E24FE421 /* DocumentViewers.swift */; };
+		D6041B074E08B6953E67860C /* DocumentViewers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 553174BCC79E9E20E24FE421 /* DocumentViewers.swift */; };
+		78104943A2FC38705DA45043 /* FileDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D0A6A0CA9CE547D741B84D /* FileDownloads.swift */; };
+		85B504ED67CD459B5DEBB40A /* FileDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D0A6A0CA9CE547D741B84D /* FileDownloads.swift */; };
+		A15BEC7B0000000000000005 /* Spectrogram in Frameworks */ = {isa = PBXBuildFile; productRef = A15BEC7B0000000000000003 /* Spectrogram */; };
+		A15BEC7B0000000000000006 /* Spectrogram in Frameworks */ = {isa = PBXBuildFile; productRef = A15BEC7B0000000000000004 /* Spectrogram */; };
+		A03C16BA4370FDCBCC148623 /* PlaybackSpeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D6C9E410D2749AB43843DF /* PlaybackSpeed.swift */; };
+		24024DB6802D731CD283DADE /* PlaybackSpeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D6C9E410D2749AB43843DF /* PlaybackSpeed.swift */; };
+		5BE3EFAD139918EF7D551D63 /* ColorSpectrum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF2B81A50057AC4460B90D9 /* ColorSpectrum.swift */; };
+		A25BEAA6BE1C48F41FC0BDD1 /* ColorSpectrum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EF2B81A50057AC4460B90D9 /* ColorSpectrum.swift */; };
+		4C7FECFE9E03BF14B8099FBC /* ProminentColorOKLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88F4C14325748A22551FFD54 /* ProminentColorOKLab.swift */; };
+		81401DB80C4351E91F75488A /* ProminentColorOKLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88F4C14325748A22551FFD54 /* ProminentColorOKLab.swift */; };
+		CC53020EA12C3922C63B674F /* AudioPlayerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5AD90B2273B7961CF755A6C /* AudioPlayerScreen.swift */; };
+		1D193FA31ED2EBA905270FAD /* AudioPlayerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5AD90B2273B7961CF755A6C /* AudioPlayerScreen.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -65,7 +87,36 @@
 		E3551B5FB13EE1C1A562FEDD /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
 		F14FE8C813D0C440A84F3011 /* TorrentManagerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorrentManagerApp.swift; sourceTree = "<group>"; };
 		F22AEC645FD5ED682BE7CFB9 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		077C4D838C1E49CB1C045449 /* MediaKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaKind.swift; sourceTree = "<group>"; };
+		1AD979C7D195CEDB1E23A407 /* PlaybackController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackController.swift; sourceTree = "<group>"; };
+		DBDC851F064FA6575DBE00F5 /* EPUB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUB.swift; sourceTree = "<group>"; };
+		D917F7D5012848A82EC205C6 /* EPUBReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EPUBReaderView.swift; sourceTree = "<group>"; };
+		553174BCC79E9E20E24FE421 /* DocumentViewers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentViewers.swift; sourceTree = "<group>"; };
+		25D0A6A0CA9CE547D741B84D /* FileDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDownloads.swift; sourceTree = "<group>"; };
+		26D6C9E410D2749AB43843DF /* PlaybackSpeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSpeed.swift; sourceTree = "<group>"; };
+		7EF2B81A50057AC4460B90D9 /* ColorSpectrum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorSpectrum.swift; sourceTree = "<group>"; };
+		88F4C14325748A22551FFD54 /* ProminentColorOKLab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProminentColorOKLab.swift; sourceTree = "<group>"; };
+		F5AD90B2273B7961CF755A6C /* AudioPlayerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayerScreen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A15BEC7B0000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A15BEC7B0000000000000005 /* Spectrogram in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A15BEC7B0000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A15BEC7B0000000000000006 /* Spectrogram in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		550D7E04F9BB3E7BB6D42E5D /* TorrentManager */ = {
@@ -90,6 +141,16 @@
 				F14FE8C813D0C440A84F3011 /* TorrentManagerApp.swift */,
 				7ED0CE5F5394CC8FAEFF863C /* TorrentsManager.swift */,
 				6A983273B26BC34BB0EC9D27 /* TorrentsView.swift */,
+				077C4D838C1E49CB1C045449 /* MediaKind.swift */,
+				1AD979C7D195CEDB1E23A407 /* PlaybackController.swift */,
+				DBDC851F064FA6575DBE00F5 /* EPUB.swift */,
+				D917F7D5012848A82EC205C6 /* EPUBReaderView.swift */,
+				553174BCC79E9E20E24FE421 /* DocumentViewers.swift */,
+				25D0A6A0CA9CE547D741B84D /* FileDownloads.swift */,
+				26D6C9E410D2749AB43843DF /* PlaybackSpeed.swift */,
+				7EF2B81A50057AC4460B90D9 /* ColorSpectrum.swift */,
+				88F4C14325748A22551FFD54 /* ProminentColorOKLab.swift */,
+				F5AD90B2273B7961CF755A6C /* AudioPlayerScreen.swift */,
 			);
 			path = TorrentManager;
 			sourceTree = "<group>";
@@ -119,6 +180,7 @@
 			buildConfigurationList = AE1F9954E62EEA9BDC6013E7 /* Build configuration list for PBXNativeTarget "TorrentManager_iOS" */;
 			buildPhases = (
 				7F4A726F27602EEAB25C466D /* Sources */,
+				A15BEC7B0000000000000007 /* Frameworks */,
 				029C8AD5EEF94980EDDF4F02 /* Resources */,
 			);
 			buildRules = (
@@ -126,6 +188,9 @@
 			dependencies = (
 			);
 			name = TorrentManager_iOS;
+			packageProductDependencies = (
+				A15BEC7B0000000000000003 /* Spectrogram */,
+			);
 			packageProductDependencies = (
 			);
 			productName = TorrentManager_iOS;
@@ -137,6 +202,7 @@
 			buildConfigurationList = 9232DEAA7BFAF5AEACB31697 /* Build configuration list for PBXNativeTarget "TorrentManager_macOS" */;
 			buildPhases = (
 				7C1CE41B4294B6A2D215C1A5 /* Sources */,
+				A15BEC7B0000000000000008 /* Frameworks */,
 				1D0D8D9A29D79149DF942B52 /* Resources */,
 			);
 			buildRules = (
@@ -144,6 +210,9 @@
 			dependencies = (
 			);
 			name = TorrentManager_macOS;
+			packageProductDependencies = (
+				A15BEC7B0000000000000004 /* Spectrogram */,
+			);
 			packageProductDependencies = (
 			);
 			productName = TorrentManager_macOS;
@@ -178,6 +247,9 @@
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B92A311ADD691DBF6AD4C3EF /* Products */;
+			packageReferences = (
+				A15BEC7B0000000000000002 /* XCLocalSwiftPackageReference "../../spectrogram_swift" */,
+			);
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -211,6 +283,16 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CC53020EA12C3922C63B674F /* AudioPlayerScreen.swift in Sources */,
+				A03C16BA4370FDCBCC148623 /* PlaybackSpeed.swift in Sources */,
+				5BE3EFAD139918EF7D551D63 /* ColorSpectrum.swift in Sources */,
+				4C7FECFE9E03BF14B8099FBC /* ProminentColorOKLab.swift in Sources */,
+				78104943A2FC38705DA45043 /* FileDownloads.swift in Sources */,
+				A070972C9FB75C8E841971A1 /* MediaKind.swift in Sources */,
+				6A012DC02A06A6C704AC3D9A /* PlaybackController.swift in Sources */,
+				D45FDD49F280662020E2724A /* EPUB.swift in Sources */,
+				B3985402D9C5E38FFBF16723 /* EPUBReaderView.swift in Sources */,
+				66882F5ABDF860CEC94D9B11 /* DocumentViewers.swift in Sources */,
 				DE2E209D8AE481BEBA069258 /* APIClient.swift in Sources */,
 				D77663AA096862C9EE910F4B /* AddTorrentView.swift in Sources */,
 				96B1E5A09BA32C0D60152F0A /* ContentView.swift in Sources */,
@@ -234,6 +316,16 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1D193FA31ED2EBA905270FAD /* AudioPlayerScreen.swift in Sources */,
+				24024DB6802D731CD283DADE /* PlaybackSpeed.swift in Sources */,
+				A25BEAA6BE1C48F41FC0BDD1 /* ColorSpectrum.swift in Sources */,
+				81401DB80C4351E91F75488A /* ProminentColorOKLab.swift in Sources */,
+				85B504ED67CD459B5DEBB40A /* FileDownloads.swift in Sources */,
+				277FC71F06933347D85C750D /* MediaKind.swift in Sources */,
+				16E688006D9ABE20D36CFE55 /* PlaybackController.swift in Sources */,
+				CE9C30359A0C6599D8E3F12E /* EPUB.swift in Sources */,
+				DF11999EC51FCBF2026C030E /* EPUBReaderView.swift in Sources */,
+				D6041B074E08B6953E67860C /* DocumentViewers.swift in Sources */,
 				306C63EE4B5248F5E375B3FA /* APIClient.swift in Sources */,
 				C040E1D55C046D40E693D465 /* AddTorrentView.swift in Sources */,
 				036D1C477D1A77F14F2CBD61 /* ContentView.swift in Sources */,
@@ -460,6 +552,26 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A15BEC7B0000000000000002 /* XCLocalSwiftPackageReference "../../spectrogram_swift" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../spectrogram_swift;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A15BEC7B0000000000000003 /* Spectrogram */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A15BEC7B0000000000000002 /* XCLocalSwiftPackageReference "../../spectrogram_swift" */;
+			productName = Spectrogram;
+		};
+		A15BEC7B0000000000000004 /* Spectrogram */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A15BEC7B0000000000000002 /* XCLocalSwiftPackageReference "../../spectrogram_swift" */;
+			productName = Spectrogram;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
 		9232DEAA7BFAF5AEACB31697 /* Build configuration list for PBXNativeTarget "TorrentManager_macOS" */ = {

@@ -58,6 +58,9 @@ struct FeedFormView: View {
             }
             .navigationTitle("Add Feed")
             .inlineTitle()
+            // The picker has no tag for nil, so seed it with the server the
+            // form would post to anyway — otherwise it renders blank.
+            .onAppear { if serverId == nil { serverId = selectedServerId } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

@@ -72,6 +72,11 @@ struct FeedsView: View {
     // MARK: - Actions
 
     private func load() async {
+        // The add-feed form needs servers; this tab can be opened before the
+        // torrents screen has ever populated them.
+        if TorrentsManager.shared.servers.isEmpty {
+            await TorrentsManager.shared.refreshServersOnly()
+        }
         do {
             feeds = try await APIClient.shared.listFeeds()
             errorMessage = nil

@@ -374,8 +374,8 @@ Examples:
                 print("-" * 90)
                 for t in torrents:
                     hash_short = t.get('info_hash', '')[:20]
-                    state = t.get('state', 'N/A')[:10]
-                    progress = f"{t.get('progress', 0):.1f}%"
+                    state = str(t.get('state', 'N/A'))[:10]
+                    progress = f"{t.get('progress', 0) * 100:.1f}%"
                     size = format_bytes(t.get('size', 0))
                     name = t.get('name', 'Unknown')[:40]
                     print(f"{hash_short:<20} {state:<10} {progress:<10} {size:<12} {name}")
@@ -423,7 +423,7 @@ Examples:
                 print(f"{'PROGRESS':<10} {'SIZE':<12} {'PATH'}")
                 print("-" * 80)
                 for f in files:
-                    progress = f"{f.get('progress', 0):.1f}%"
+                    progress = f"{f.get('progress', 0) * 100:.1f}%"
                     size = format_bytes(f.get('size', 0))
                     path = f.get('path', '')
                     print(f"{progress:<10} {size:<12} {path}")

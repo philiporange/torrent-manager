@@ -13,14 +13,15 @@ import Foundation
 // MARK: - Errors
 
 enum APIError: LocalizedError {
-    case invalidResponse
+    case invalidResponse(reason: String? = nil)
     case invalidURL
     case httpError(statusCode: Int, detail: String?)
     case authenticationRequired
 
     var errorDescription: String? {
         switch self {
-        case .invalidResponse: return "Invalid server response"
+        case .invalidResponse(let reason):
+            return reason.map { "Invalid server response: \($0)" } ?? "Invalid server response"
         case .invalidURL: return "Invalid server URL"
         case .httpError(let code, let detail): return detail ?? "Server error: \(code)"
         case .authenticationRequired: return "Authentication required"
@@ -30,6 +31,29 @@ enum APIError: LocalizedError {
 
 private struct ErrorDetail: Decodable {
     let detail: String?
+}
+
+private extension DecodingError {
+    /// Compact "field: problem" summary, e.g. `state: expected String`.
+    var shortDescription: String {
+        func path(_ context: Context) -> String {
+            context.codingPath.map(\.stringValue).joined(separator: ".")
+        }
+        switch self {
+        case .typeMismatch(let type, let context):
+            return "\(path(context)): expected \(type)"
+        case .valueNotFound(let type, let context):
+            return "\(path(context)): missing \(type) value"
+        case .keyNotFound(let key, let context):
+            let prefix = path(context)
+            return prefix.isEmpty ? "missing field \(key.stringValue)"
+                                  : "\(prefix): missing field \(key.stringValue)"
+        case .dataCorrupted(let context):
+            return context.codingPath.isEmpty ? "malformed JSON" : "\(path(context)): malformed value"
+        @unknown default:
+            return "unreadable payload"
+        }
+    }
 }
 
 // MARK: - Keychain
@@ -82,6 +106,29 @@ nonisolated enum APIConfig {
     /// Torrent Manager server. The app targets the LAN host directly.
     static let baseURL = URL(string: "http://10.0.0.10:8144")!
 
+    /**
+     Absolute URL for a server-relative path such as a file's `download_url`.
+
+     The server hands back raw paths containing spaces and typographic
+     punctuation, so the path is assigned through `URLComponents`, which
+     percent-encodes it correctly. `URL(string:)` on a raw path is not
+     equivalent — it either fails or guesses.
+     */
+    static func url(forPath path: String, query: [URLQueryItem] = []) -> URL? {
+        guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else { return nil }
+        var basePath = components.path
+        while basePath.count > 1 && basePath.hasSuffix("/") { basePath.removeLast() }
+        components.path = basePath + (path.hasPrefix("/") ? path : "/" + path)
+        if !query.isEmpty { components.queryItems = query }
+        return components.url
+    }
+
+    /// Headers that authenticate a plain `URLRequest` or `AVURLAsset`.
+    static var authHeaders: [String: String] {
+        guard let authToken else { return [:] }
+        return ["Authorization": "Bearer \(authToken)"]
+    }
+
     static var authToken: String? {
         get { KeychainStore.read(key: tokenKey) }
         set {
@@ -129,20 +176,14 @@ actor APIClient {
     // MARK: Requests
 
     private func url(_ path: String, query: [URLQueryItem]) throws -> URL {
-        guard var components = URLComponents(url: APIConfig.baseURL, resolvingAgainstBaseURL: false) else {
-            throw APIError.invalidURL
-        }
-        var basePath = components.path
-        while basePath.count > 1 && basePath.hasSuffix("/") { basePath.removeLast() }
-        components.path = basePath + path
-        if !query.isEmpty { components.queryItems = query }
-        guard let url = components.url else { throw APIError.invalidURL }
+        guard let url = APIConfig.url(forPath: path, query: query) else { throw APIError.invalidURL }
         return url
     }
 
     private func fetch(_ path: String, method: String,
                        query: [URLQueryItem] = [], bodyData: Data? = nil,
-                       contentType: String? = "application/json") async throws -> Data {
+                       contentType: String? = "application/json",
+                       isLogin: Bool = false) async throws -> Data {
         let target = try url(path, query: query)
         var request = URLRequest(url: target)
         request.httpMethod = method
@@ -153,7 +194,7 @@ actor APIClient {
         }
 
         let (data, response) = try await session.data(for: request)
-        try await validate(response, data: data)
+        try await validate(response, data: data, isLogin: isLogin)
         return data
     }
 
@@ -179,14 +220,19 @@ actor APIClient {
         _ = try await fetch(path, method: method, query: query)
     }
 
+    /// Decoding failures carry the offending key/type through: a silent
+    /// "Invalid server response" makes a schema drift look like an empty list.
     private func decode<T: Decodable>(_ data: Data) throws -> T {
         do { return try JSONDecoder().decode(T.self, from: data) }
-        catch { throw APIError.invalidResponse }
+        catch let error as DecodingError { throw APIError.invalidResponse(reason: error.shortDescription) }
+        catch { throw APIError.invalidResponse() }
     }
 
-    private func validate(_ response: URLResponse, data: Data) async throws {
-        guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
-        if http.statusCode == 401 {
+    private func validate(_ response: URLResponse, data: Data, isLogin: Bool = false) async throws {
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse() }
+        // A 401 means the stored key is dead — except on the login call itself,
+        // where it just means the credentials were wrong.
+        if http.statusCode == 401 && !isLogin {
             await AuthManager.shared.logout()
             throw APIError.authenticationRequired
         }
@@ -205,7 +251,8 @@ actor APIClient {
             let remember_me: Bool = false
         }
         _ = try await fetch("/auth/login", method: "POST",
-                            bodyData: try JSONEncoder().encode(LoginBody(username: username, password: password)))
+                            bodyData: try JSONEncoder().encode(LoginBody(username: username, password: password)),
+                            isLogin: true)
 
         let created: ApiKeyCreated = try await send("/auth/api-keys", method: "POST",
                                                     body: CreateApiKeyBody(name: "iOS/macOS App"))
@@ -297,6 +344,69 @@ actor APIClient {
         let response: LabelsResponse = try await sendNoBody("/torrents/\(infoHash)/labels/\(encoded)", method: "DELETE",
                                                             query: [URLQueryItem(name: "server_id", value: serverId)])
         return response.labels
+    }
+
+    // MARK: Streaming
+
+    /**
+     Ask the server to prepare an HLS rendition of a file it can reach locally.
+
+     The job is deduplicated server-side by (file, params), so repeatedly opening
+     the same video reuses one transcode. Files that only exist on the remote
+     seedbox — not under the server's mount path — come back as 404/400 here;
+     the caller turns that into an explanatory message rather than a raw error.
+     */
+    func startStream(path: String) async throws -> StreamJob {
+        try await sendNoBody(path, method: "POST")
+    }
+
+    func streamInfo(jobID: String, serverID: String) async throws -> StreamProgress {
+        try await get("/servers/\(serverID)/stream/\(jobID)/info")
+    }
+
+    /**
+     Wait until ffmpeg has written the first segments of a playlist.
+
+     The transcoder writes progressively, so the playlist appears a second or
+     two after the job starts and grows from there. Playback can begin as soon
+     as it parses; there is no need to wait for the job to finish.
+     */
+    func waitForPlaylist(_ url: URL, timeout: Duration = .seconds(45)) async -> Bool {
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        while ContinuousClock.now < deadline {
+            if Task.isCancelled { return false }
+            var request = URLRequest(url: url)
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            if let (data, response) = try? await session.data(for: request),
+               let http = response as? HTTPURLResponse, http.statusCode == 200,
+               let text = String(data: data, encoding: .utf8), text.contains("#EXTM3U") {
+                return true
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        return false
+    }
+
+    // MARK: Files
+
+    /// Download a file to a temporary location — used by the document viewers,
+    /// which need the whole file on disk (EPUB unzipping, PDFKit, images).
+    func downloadToTemporaryFile(path: String, filename: String) async throws -> URL {
+        let target = try url(path, query: [])
+        var request = URLRequest(url: target)
+        if let token = APIConfig.authToken {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        let (temporary, response) = try await session.download(for: request)
+        try await validate(response, data: Data())
+
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent("downloads", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        let file = destination.appendingPathComponent(filename)
+        try FileManager.default.moveItem(at: temporary, to: file)
+        return file
     }
 
     // MARK: Transfers

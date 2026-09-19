@@ -28,6 +28,18 @@ func formatDuration(_ seconds: Double?) -> String {
     return String(format: "%.1fd", seconds / 86400)
 }
 
+/// Elapsed-time stamp for players and chapter lists: 4:31, or 1:22:05 past an hour.
+func formatTimestamp(_ seconds: Double?) -> String {
+    guard let seconds, seconds.isFinite, seconds >= 0 else { return "--:--" }
+    let total = Int(seconds)
+    let hours = total / 3600
+    let minutes = (total % 3600) / 60
+    let secs = total % 60
+    return hours > 0
+        ? String(format: "%d:%02d:%02d", hours, minutes, secs)
+        : String(format: "%d:%02d", minutes, secs)
+}
+
 func formatDateISO(_ iso: String?) -> String? {
     guard let iso else { return nil }
     let parser = ISO8601DateFormatter()
@@ -130,6 +142,17 @@ struct ToastModifier: ViewModifier {
 extension View {
     func toast(_ toast: Binding<Toast?>) -> some View {
         modifier(ToastModifier(toast: toast))
+    }
+
+    /// Collapse the search field into a toolbar button that expands on tap.
+    /// iOS 26 only; the Mac keeps its always-visible toolbar search field.
+    @ViewBuilder
+    func minimizedSearch() -> some View {
+        #if os(iOS)
+        searchToolbarBehavior(.minimize)
+        #else
+        self
+        #endif
     }
 
     /// Inline navigation title on iOS; a no-op on macOS where the mode doesn't exist.

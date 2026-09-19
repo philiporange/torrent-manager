@@ -10,6 +10,7 @@ Provides endpoints for:
 Streaming requires mount_path to be configured for the server, as transcoding
 needs local file access. Files are transcoded to HLS format on-demand.
 """
+import mimetypes
 import os
 import secrets
 import posixpath
@@ -396,6 +397,42 @@ async def list_server_files(
         )
 
 
+# Content types Python's mimetypes database does not know. Getting these right
+# matters for playback: media clients pick a demuxer from the Content-Type, and
+# Starlette's fallback for an unknown extension is text/plain, which players
+# refuse outright.
+EXTRA_MEDIA_TYPES = {
+    ".m4b": "audio/mp4",
+    ".m4a": "audio/mp4",
+    ".m4r": "audio/mp4",
+    ".aac": "audio/aac",
+    ".opus": "audio/opus",
+    ".flac": "audio/flac",
+    ".mka": "audio/x-matroska",
+    ".mkv": "video/x-matroska",
+    ".m4v": "video/x-m4v",
+    ".ts": "video/mp2t",
+    ".m2ts": "video/mp2t",
+    ".divx": "video/x-msvideo",
+    ".epub": "application/epub+zip",
+    ".cbz": "application/vnd.comicbook+zip",
+    ".nfo": "text/plain",
+    ".cue": "text/plain",
+    ".srt": "text/plain",
+    ".vtt": "text/vtt",
+}
+
+
+def guess_media_type(filename: str) -> str:
+    """Best available content type for a file being served."""
+    extension = os.path.splitext(filename)[1].lower()
+    if extension in EXTRA_MEDIA_TYPES:
+        return EXTRA_MEDIA_TYPES[extension]
+    guessed, _ = mimetypes.guess_type(filename)
+    # octet-stream lets clients sniff; text/plain actively misleads them.
+    return guessed or "application/octet-stream"
+
+
 def _get_local_file_path(mount_path: str, file_path: str) -> Path | None:
     """Get validated local file path, or None if not available."""
     base = Path(mount_path)
@@ -444,7 +481,10 @@ async def download_file(
             return FileResponse(
                 path=local_path,
                 filename=filename,
-                media_type=None  # Let FastAPI determine content type
+                media_type=guess_media_type(filename),
+                # inline so players and readers stream it rather than being
+                # handed a download
+                content_disposition_type="inline",
             )
 
     # Fall back to HTTP proxy
@@ -469,8 +509,11 @@ async def download_file(
         )
         response.raise_for_status()
 
-        # Get headers from upstream
+        # Get headers from upstream. The download server labels most media as
+        # octet-stream, so prefer our own mapping when it recognises the file.
         content_type = response.headers.get("Content-Type", "application/octet-stream")
+        if content_type in ("application/octet-stream", "text/plain", ""):
+            content_type = guess_media_type(filename)
         content_length = response.headers.get("Content-Length")
         content_range = response.headers.get("Content-Range")
         accept_ranges = response.headers.get("Accept-Ranges", "bytes")

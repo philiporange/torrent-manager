@@ -294,3 +294,70 @@ class TestDownloadUrlGeneration:
         data = response.json()
         expected_url = f"/servers/{server_id}/download/The Guest Room [B0FXBRPYH7]/The Guest Room [B0FXBRPYH7].m4b"
         assert data["files"][0]["download_url"] == expected_url
+
+    @pytest.mark.asyncio
+    async def test_epub_has_download_url_without_stream_url(self, authenticated_client, server_with_mount):
+        """Books are downloadable files even though the media streamer cannot open them."""
+        server_id = server_with_mount["id"]
+        mock_torrent = {
+            "info_hash": "BOOK123",
+            "name": "A Book.epub",
+            "path": "/downloads/A Book.epub",
+            "is_multi_file": False,
+            "files": [
+                {"path": "A Book.epub", "size": 250000, "progress": 1.0, "priority": 1}
+            ],
+        }
+
+        with patch("torrent_manager.api.routes.torrents.get_client") as mock_get_client:
+            mock_client = MagicMock()
+            mock_client.list_torrents.return_value = iter([mock_torrent])
+            mock_get_client.return_value = mock_client
+
+            response = await authenticated_client.get(
+                f"/torrents/BOOK123/files?server_id={server_id}"
+            )
+
+        assert response.status_code == 200
+        file = response.json()["files"][0]
+        assert file["download_url"] == f"/servers/{server_id}/download/A Book.epub"
+        assert "stream_url" not in file
+
+
+class TestContentTypes:
+    """
+    Content types for downloaded media.
+
+    Players choose a demuxer from the Content-Type header, so an unknown
+    extension falling back to text/plain (Starlette's default) makes an
+    otherwise playable file unplayable. Audiobooks are the common casualty:
+    Python's mimetypes database has no entry for .m4b.
+    """
+
+    def test_m4b_is_audio(self):
+        from torrent_manager.api.routes.servers import guess_media_type
+        assert guess_media_type("The Affair.m4b") == "audio/mp4"
+
+    def test_matroska_is_video(self):
+        from torrent_manager.api.routes.servers import guess_media_type
+        assert guess_media_type("Show.S01E01.mkv") == "video/x-matroska"
+
+    def test_epub_is_a_book(self):
+        from torrent_manager.api.routes.servers import guess_media_type
+        assert guess_media_type("book.epub") == "application/epub+zip"
+
+    def test_known_types_still_come_from_the_database(self):
+        from torrent_manager.api.routes.servers import guess_media_type
+        assert guess_media_type("movie.mp4") == "video/mp4"
+        assert guess_media_type("cover.jpg") == "image/jpeg"
+
+    def test_unknown_extension_falls_back_to_octet_stream(self):
+        from torrent_manager.api.routes.servers import guess_media_type
+        # Anything but text/plain: clients sniff octet-stream, but treat
+        # text/plain as authoritative and refuse to play it.
+        assert guess_media_type("release.r00") == "application/octet-stream"
+        assert guess_media_type("noextension") == "application/octet-stream"
+
+    def test_extension_case_is_ignored(self):
+        from torrent_manager.api.routes.servers import guess_media_type
+        assert guess_media_type("BOOK.M4B") == "audio/mp4"

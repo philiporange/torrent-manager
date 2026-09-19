@@ -33,6 +33,10 @@ class BaseTorrentClient(ABC):
             Dict with torrent information including:
             - info_hash, name, size, progress, state, is_active, complete
             - download_rate, upload_rate, peers, ratio
+
+            `state` is a descriptive string ("downloading", "seeding",
+            "paused", "stopped", ...); byte counts are ints and `progress`
+            is a 0..1 fraction, regardless of the underlying client.
         """
         pass
 

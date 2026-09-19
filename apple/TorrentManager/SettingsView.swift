@@ -9,6 +9,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @ObservedObject private var downloads = FileDownloadManager.shared
     @State private var user: User?
     @State private var apiKeys: [ApiKey] = []
     @State private var isLoading = true
@@ -20,6 +21,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 accountSection
+                downloadsSection
                 apiKeySection
                 logoutSection
             }
@@ -49,6 +51,25 @@ struct SettingsView: View {
             if user?.is_admin == true {
                 LabeledRow(label: "Role", value: "admin")
             }
+        }
+    }
+
+    private var downloadsSection: some View {
+        Section {
+            NavigationLink {
+                DownloadsView()
+            } label: {
+                HStack {
+                    Label("Downloads", systemImage: "arrow.down.circle")
+                    Spacer()
+                    Text(downloads.saved.isEmpty
+                         ? "None"
+                         : "\(downloads.saved.count) · \(formatBytes(downloads.totalSavedBytes))")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } footer: {
+            Text("Files saved to this device, ready to share or open in another app.")
         }
     }
 

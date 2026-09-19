@@ -22,7 +22,9 @@ struct TorrentDetailView: View {
     @State private var actionError: String?
     @State private var confirmDeleteData = false
     @State private var confirmRemove = false
-    @State private var playerFile: TorrentFile?
+    /// Split by presentation: media takes over the screen, documents get a sheet.
+    @State private var playbackItem: MediaItem?
+    @State private var documentItem: MediaItem?
 
     /// Live copy from the manager so progress keeps updating while open.
     private var current: Torrent {
@@ -60,8 +62,17 @@ struct TorrentDetailView: View {
                                 isPresented: $confirmDeleteData, titleVisibility: .visible) {
                 Button("Remove & Delete Data", role: .destructive) { remove(deleteData: true) }
             }
-            .playbackCover(item: $playerFile) { file in
-                PlayerView(file: file, serverId: current.server_id ?? "")
+            .playbackCover(item: $playbackItem) { item in
+                MediaPlayerView(item: item,
+                                displayTitle: item.filename,
+                                displaySubtitle: current.displayName == item.filename ? "" : current.displayName)
+            }
+            .sheet(item: $documentItem) { item in
+                if item.kind == .book {
+                    EPUBReaderView(item: item)
+                } else {
+                    DocumentViewerView(item: item)
+                }
             }
         }
     }
@@ -192,10 +203,10 @@ struct TorrentDetailView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(files.files) { file in
-                        FileRow(file: file) {
-                            playerFile = file
-                        }
-                        .listRowSeparator(.hidden)
+                        FileRow(file: file,
+                                onOpen: { open(file, in: files) },
+                                item: files.mediaItem(for: file))
+                            .listRowSeparator(.hidden)
                     }
                 }
             } else {
@@ -220,6 +231,22 @@ struct TorrentDetailView: View {
             labels = (try? await APIClient.shared.labels(current.info_hash, serverId: serverId)) ?? []
         } catch {
             filesError = error.localizedDescription
+        }
+    }
+
+    // MARK: - Opening files
+
+    /// Send each file to the viewer that suits it: player, reader or document.
+    private func open(_ file: TorrentFile, in list: TorrentFileList) {
+        let item = list.mediaItem(for: file)
+        guard item.canOpen else {
+            actionError = "There is no way to open this file from the server."
+            return
+        }
+        if item.kind.isPlayable {
+            playbackItem = item
+        } else {
+            documentItem = item
         }
     }
 
@@ -328,33 +355,79 @@ struct LabelChip: View {
     }
 }
 
-/// One file row with an optional play button for playable media.
+/**
+ One file row.
+
+ Anything the app can open — video, audio, books, PDFs, images, text — gets an
+ action button suited to it, plus a resume indicator when the file was partly
+ played or read before. The trailing control saves the file to the device and
+ then shares it onwards.
+ */
 struct FileRow: View {
     let file: TorrentFile
-    let onPlay: () -> Void
+    let onOpen: () -> Void
+
+    /// The resolved item backs both the resume indicator and the download
+    /// control, which need the same identity the players write under.
+    let item: MediaItem
+
+    private var kind: MediaKind { item.kind }
+    private var progress: Double? {
+        guard kind.isPlayable else { return nil }
+        return PlaybackProgressStore.fraction(for: item.resumeKey)
+    }
 
     var body: some View {
+        HStack(spacing: 8) {
+            if item.canOpen {
+                Button(action: onOpen) {
+                    fileSummary
+                }
+                .buttonStyle(.plain)
+            } else {
+                fileSummary
+            }
+            FileDownloadButton(item: item)
+        }
+        .padding(.vertical, 2)
+    }
+
+    /**
+     The open target deliberately excludes the trailing download control.
+
+     Nesting that control inside a row-sized `Button` made SwiftUI route its
+     gesture and disabled state through the parent. In particular, files the
+     app cannot preview could not be saved even when they had a download URL.
+     */
+    private var fileSummary: some View {
         HStack(spacing: 12) {
-            Image(systemName: file.mediaKind == .none ? "doc" : (file.mediaKind == .audio ? "waveform" : "film"))
+            Image(systemName: kind.systemImage)
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.filename)
                     .font(.subheadline)
                     .lineLimit(1)
-                Text(formatBytes(file.size))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if file.download_url != nil, file.mediaKind != .none {
-                Button(action: onPlay) {
-                    Image(systemName: "play.circle.fill")
-                        .font(.title2)
+                HStack(spacing: 6) {
+                    Text(formatBytes(file.size))
+                    if let progress, progress > 0.01 {
+                        Text("· \(Int(progress * 100))% played")
+                            .foregroundStyle(Color.appAccent)
+                    } else if kind.isPlayable, item.route == .transcode {
+                        Text("· converts on play")
+                    }
                 }
-                .buttonStyle(.borderless)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            if item.canOpen {
+                Image(systemName: kind.actionImage)
+                    .font(.title2)
+                    .foregroundStyle(Color.appAccent)
             }
         }
-        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }

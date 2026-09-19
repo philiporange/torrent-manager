@@ -29,7 +29,10 @@ class TestTorrentFile(unittest.TestCase):
     def test_info_hash(self):
         info_hash = self.torrent_file.info_hash()
         self.assertEqual(len(info_hash), 40)  # SHA1 hash is 40 characters long
-        self.assertTrue(all(c in '0123456789abcdef' for c in info_hash))
+        # Hashes are uppercase throughout the codebase (the poller, the API and
+        # the database all normalize with .upper()).
+        self.assertEqual(info_hash, info_hash.upper())
+        self.assertTrue(all(c in '0123456789ABCDEF' for c in info_hash))
 
     def test_size(self):
         size = self.torrent_file.size()
